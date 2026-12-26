@@ -57,11 +57,7 @@ impl FeedFilter {
             }
         }
 
-        if !self.blocked_keywords_lower.is_empty() && self.contains_blocked_keyword(item) {
-            return false;
-        }
-
-        true
+        self.blocked_keywords_lower.is_empty() || !self.contains_blocked_keyword(item)
     }
 
     /// Retains only items matching the active filter rules, preserving order.
