@@ -110,7 +110,7 @@ jobs:
             RAW_APK="android/app/build/outputs/apk/release/app-release.apk"
           fi
           ALIGNED_APK="dist/tikfast-${{ steps.version.outputs.tag }}-aligned.apk"
-          "${ANDROID_BUILD_TOOLS_DIR}/zipalign" -p -P 16 -f 4 "${RAW_APK}" "${ALIGNED_APK}"
+          "${ANDROID_BUILD_TOOLS_DIR}/zipalign" -P 16 -f 4 "${RAW_APK}" "${ALIGNED_APK}"
           "${ANDROID_BUILD_TOOLS_DIR}/zipalign" -c -P 16 -v 4 "${ALIGNED_APK}"
           echo "ALIGNED_APK=${ALIGNED_APK}" >> "${GITHUB_ENV}"
 
