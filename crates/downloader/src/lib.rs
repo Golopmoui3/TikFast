@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -193,7 +193,7 @@ struct DownloadJob {
 fn build_download_jobs(
     item: &FeedItem,
     target: DownloadTarget,
-    dest_dir: &PathBuf,
+    dest_dir: &Path,
 ) -> Result<Vec<DownloadJob>, ProviderError> {
     let safe_id: String = item
         .id
@@ -274,7 +274,7 @@ fn build_download_jobs(
 async fn download_with_retries<F>(
     client: &Client,
     urls: &[String],
-    dest_path: &PathBuf,
+    dest_path: &Path,
     cancel_flag: &AtomicBool,
     mut on_chunk: F,
 ) -> Result<(), ProviderError>
@@ -309,7 +309,7 @@ where
 async fn stream_to_file<F>(
     client: &Client,
     url: &str,
-    dest_path: &PathBuf,
+    dest_path: &Path,
     cancel_flag: &AtomicBool,
     on_chunk: &mut F,
 ) -> Result<(), ProviderError>
