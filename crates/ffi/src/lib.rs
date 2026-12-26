@@ -204,24 +204,24 @@ pub struct CacheStats {
 
 #[derive(Debug, Clone, thiserror::Error, uniffi::Error)]
 pub enum ProviderError {
-    #[error("network error: {message}")]
-    Network { message: String },
-    #[error("invalid proxy configuration: {message}")]
-    InvalidProxy { message: String },
-    #[error("parse error: {message}")]
-    Parse { message: String },
+    #[error("network error: {detail}")]
+    Network { detail: String },
+    #[error("invalid proxy configuration: {detail}")]
+    InvalidProxy { detail: String },
+    #[error("parse error: {detail}")]
+    Parse { detail: String },
     #[error("rate limited (retry after {retry_after_sec}s)")]
     RateLimited { retry_after_sec: u32 },
     #[error("authentication or verification required in WebView")]
     AuthRequired,
     #[error("not found: {resource}")]
     NotFound { resource: String },
-    #[error("storage error: {message}")]
-    Storage { message: String },
+    #[error("storage error: {detail}")]
+    Storage { detail: String },
     #[error("download cancelled")]
     Cancelled,
-    #[error("internal error: {message}")]
-    Internal { message: String },
+    #[error("internal error: {detail}")]
+    Internal { detail: String },
 }
 
 #[uniffi::export(callback_interface)]
@@ -252,7 +252,7 @@ impl TikFastEngine {
             .enable_all()
             .build()
             .map_err(|e| ProviderError::Internal {
-                message: format!("failed to create tokio runtime: {e}"),
+                detail: format!("failed to create tokio runtime: {e}"),
             })?;
 
         let db_path = PathBuf::from(&data_dir).join("tikfast.db");
@@ -907,17 +907,19 @@ impl From<core::CacheStats> for CacheStats {
 impl From<core::ProviderError> for ProviderError {
     fn from(v: core::ProviderError) -> Self {
         match v {
-            core::ProviderError::Network { message } => Self::Network { message },
-            core::ProviderError::InvalidProxy { message } => Self::InvalidProxy { message },
-            core::ProviderError::Parse { message } => Self::Parse { message },
+            core::ProviderError::Network { message } => Self::Network { detail: message },
+            core::ProviderError::InvalidProxy { message } => {
+                Self::InvalidProxy { detail: message }
+            }
+            core::ProviderError::Parse { message } => Self::Parse { detail: message },
             core::ProviderError::RateLimited { retry_after_sec } => {
                 Self::RateLimited { retry_after_sec }
             }
             core::ProviderError::AuthRequired => Self::AuthRequired,
             core::ProviderError::NotFound { resource } => Self::NotFound { resource },
-            core::ProviderError::Storage { message } => Self::Storage { message },
+            core::ProviderError::Storage { message } => Self::Storage { detail: message },
             core::ProviderError::Cancelled => Self::Cancelled,
-            core::ProviderError::Internal { message } => Self::Internal { message },
+            core::ProviderError::Internal { message } => Self::Internal { detail: message },
         }
     }
 }
