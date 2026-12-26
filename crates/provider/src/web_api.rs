@@ -47,7 +47,12 @@ pub fn build_http_client(
         .timeout(Duration::from_secs(20))
         .pool_idle_timeout(Duration::from_secs(30));
 
-    if let Some(proxy_raw) = region.proxy_url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    if let Some(proxy_raw) = region
+        .proxy_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         validate_proxy_url(proxy_raw)?;
         let proxy = Proxy::all(proxy_raw).map_err(|e| ProviderError::InvalidProxy {
             message: format!("failed to configure proxy '{proxy_raw}': {e}"),
@@ -74,7 +79,9 @@ fn validate_proxy_url(raw: &str) -> Result<(), ProviderError> {
             Ok(())
         }
         other => Err(ProviderError::InvalidProxy {
-            message: format!("unsupported proxy scheme '{other}' (expected http/https/socks5/socks5h)"),
+            message: format!(
+                "unsupported proxy scheme '{other}' (expected http/https/socks5/socks5h)"
+            ),
         }),
     }
 }
@@ -90,10 +97,7 @@ pub struct WebApiProvider {
 }
 
 impl WebApiProvider {
-    pub fn new(
-        region: RegionConfig,
-        cookie_header: Option<String>,
-    ) -> Result<Self, ProviderError> {
+    pub fn new(region: RegionConfig, cookie_header: Option<String>) -> Result<Self, ProviderError> {
         Self::with_base_url(DEFAULT_BASE_URL.to_string(), region, cookie_header)
     }
 
@@ -165,9 +169,11 @@ impl WebApiProvider {
 #[async_trait]
 impl FeedProvider for WebApiProvider {
     async fn fetch_fyp(&self, cursor: Option<&str>) -> Result<FeedPage, ProviderError> {
-        let mut url = Url::parse(&format!("{}/api/recommend/item_list/", self.base_url))
-            .map_err(|e| ProviderError::Internal {
-                message: e.to_string(),
+        let mut url =
+            Url::parse(&format!("{}/api/recommend/item_list/", self.base_url)).map_err(|e| {
+                ProviderError::Internal {
+                    message: e.to_string(),
+                }
             })?;
         url.query_pairs_mut()
             .append_pair("count", "12")
@@ -181,9 +187,11 @@ impl FeedProvider for WebApiProvider {
     }
 
     async fn fetch_following(&self, cursor: Option<&str>) -> Result<FeedPage, ProviderError> {
-        let mut url = Url::parse(&format!("{}/api/follow/item_list/", self.base_url))
-            .map_err(|e| ProviderError::Internal {
-                message: e.to_string(),
+        let mut url =
+            Url::parse(&format!("{}/api/follow/item_list/", self.base_url)).map_err(|e| {
+                ProviderError::Internal {
+                    message: e.to_string(),
+                }
             })?;
         url.query_pairs_mut()
             .append_pair("count", "12")
@@ -202,9 +210,11 @@ impl FeedProvider for WebApiProvider {
         tab: SearchTab,
         cursor: Option<&str>,
     ) -> Result<SearchResult, ProviderError> {
-        let mut url = Url::parse(&format!("{}/api/search/general/full/", self.base_url))
-            .map_err(|e| ProviderError::Internal {
-                message: e.to_string(),
+        let mut url =
+            Url::parse(&format!("{}/api/search/general/full/", self.base_url)).map_err(|e| {
+                ProviderError::Internal {
+                    message: e.to_string(),
+                }
             })?;
         url.query_pairs_mut()
             .append_pair("keyword", query)
@@ -257,9 +267,11 @@ impl FeedProvider for WebApiProvider {
         cursor: Option<&str>,
     ) -> Result<AuthorProfilePage, ProviderError> {
         let handle = unique_id.trim_start_matches('@');
-        let mut url = Url::parse(&format!("{}/api/post/item_list/", self.base_url))
-            .map_err(|e| ProviderError::Internal {
-                message: e.to_string(),
+        let mut url =
+            Url::parse(&format!("{}/api/post/item_list/", self.base_url)).map_err(|e| {
+                ProviderError::Internal {
+                    message: e.to_string(),
+                }
             })?;
         url.query_pairs_mut()
             .append_pair("uniqueId", handle)
@@ -290,10 +302,11 @@ impl FeedProvider for WebApiProvider {
         item_id: &str,
         cursor: Option<&str>,
     ) -> Result<CommentsPage, ProviderError> {
-        let mut url = Url::parse(&format!("{}/api/comment/list/", self.base_url))
-            .map_err(|e| ProviderError::Internal {
+        let mut url = Url::parse(&format!("{}/api/comment/list/", self.base_url)).map_err(|e| {
+            ProviderError::Internal {
                 message: e.to_string(),
-            })?;
+            }
+        })?;
         url.query_pairs_mut()
             .append_pair("aweme_id", item_id)
             .append_pair("count", "20");
@@ -440,8 +453,8 @@ fn parse_feed_item(v: &Value) -> Option<FeedItem> {
         duration_ms: u64_field(Some(m), "duration").saturating_mul(1000),
     });
 
-    let is_live = v.get("liveRoom").is_some()
-        || v.get("isLive").and_then(Value::as_bool).unwrap_or(false);
+    let is_live =
+        v.get("liveRoom").is_some() || v.get("isLive").and_then(Value::as_bool).unwrap_or(false);
     let kind = if is_live {
         MediaKind::Live
     } else if !carousel.is_empty() {
@@ -522,9 +535,12 @@ pub fn parse_json_ld_video(raw: &str) -> Result<FeedItem, ProviderError> {
     let cover_url = v
         .get("thumbnailUrl")
         .and_then(|t| {
-            t.as_str()
-                .map(str::to_string)
-                .or_else(|| t.as_array().and_then(|a| a.first()).and_then(Value::as_str).map(str::to_string))
+            t.as_str().map(str::to_string).or_else(|| {
+                t.as_array()
+                    .and_then(|a| a.first())
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+            })
         })
         .unwrap_or_default();
 
@@ -614,10 +630,15 @@ fn parse_comments_json(item_id: &str, raw: &str) -> Result<CommentsPage, Provide
                 id: cid,
                 item_id: item_id.to_string(),
                 parent_id: None,
-                author_unique_id: str_field(user, "unique_id").unwrap_or_else(|| "user".to_string()),
+                author_unique_id: str_field(user, "unique_id")
+                    .unwrap_or_else(|| "user".to_string()),
                 author_nickname: str_field(user, "nickname").unwrap_or_else(|| "User".to_string()),
                 author_avatar_url: str_field(user, "avatar_thumb").unwrap_or_default(),
-                text: c.get("text").and_then(Value::as_str).unwrap_or_default().to_string(),
+                text: c
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_string(),
                 created_at_epoch_sec: c.get("create_time").and_then(Value::as_i64).unwrap_or(0),
                 like_count: u64_field(Some(c), "digg_count"),
                 is_liked: false,

@@ -198,7 +198,13 @@ fn build_download_jobs(
     let safe_id: String = item
         .id
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
         .collect();
 
     match target {
@@ -325,11 +331,12 @@ where
     }
 
     let total_bytes = resp.content_length();
-    let mut file = tokio::fs::File::create(dest_path)
-        .await
-        .map_err(|e| ProviderError::Storage {
-            message: format!("failed to create {}: {e}", dest_path.display()),
-        })?;
+    let mut file =
+        tokio::fs::File::create(dest_path)
+            .await
+            .map_err(|e| ProviderError::Storage {
+                message: format!("failed to create {}: {e}", dest_path.display()),
+            })?;
 
     let mut stream = resp.bytes_stream();
     while let Some(chunk_res) = stream.next().await {

@@ -486,7 +486,10 @@ mod tests {
         assert!(page1.has_more);
         assert_eq!(page1.next_cursor.as_deref(), Some("5"));
 
-        let page2 = provider.fetch_fyp(page1.next_cursor.as_deref()).await.unwrap();
+        let page2 = provider
+            .fetch_fyp(page1.next_cursor.as_deref())
+            .await
+            .unwrap();
         assert_eq!(page2.items.len(), 1);
         assert!(!page2.has_more);
 

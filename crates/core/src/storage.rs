@@ -173,7 +173,10 @@ impl LocalStorage {
     }
 
     /// Returns up to `limit` recent watch history entries as `(item_id, watched_ms, watched_at)`.
-    pub fn get_watch_history(&self, limit: usize) -> Result<Vec<(String, u64, i64)>, ProviderError> {
+    pub fn get_watch_history(
+        &self,
+        limit: usize,
+    ) -> Result<Vec<(String, u64, i64)>, ProviderError> {
         let limit_i64 = i64::try_from(limit).unwrap_or(i64::MAX);
         let conn = self.conn.lock();
         let mut stmt = conn

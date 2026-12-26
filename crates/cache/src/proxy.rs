@@ -40,14 +40,17 @@ impl StreamingProxy {
         cache: Arc<DiskLruCache>,
         client: Arc<RwLock<Client>>,
     ) -> Result<Self, ProviderError> {
-        let listener = TcpListener::bind("127.0.0.1:0")
-            .await
+        let listener =
+            TcpListener::bind("127.0.0.1:0")
+                .await
+                .map_err(|err| ProviderError::Internal {
+                    message: format!("failed to bind local streaming proxy: {err}"),
+                })?;
+        let addr = listener
+            .local_addr()
             .map_err(|err| ProviderError::Internal {
-                message: format!("failed to bind local streaming proxy: {err}"),
+                message: format!("failed to read proxy local addr: {err}"),
             })?;
-        let addr = listener.local_addr().map_err(|err| ProviderError::Internal {
-            message: format!("failed to read proxy local addr: {err}"),
-        })?;
 
         let task = tokio::spawn(async move {
             loop {
@@ -132,8 +135,13 @@ async fn handle_connection(
     };
 
     if let Some(cached_path) = cache.get_file(&item_id) {
-        return serve_cached_file(&mut stream, &cached_path, req.range_header.as_deref(), is_head)
-            .await;
+        return serve_cached_file(
+            &mut stream,
+            &cached_path,
+            req.range_header.as_deref(),
+            is_head,
+        )
+        .await;
     }
 
     let http_client = client.read().clone();
@@ -173,8 +181,13 @@ async fn handle_connection(
     };
 
     if let Ok(cached_path) = cache.put_bytes(&item_id, &bytes) {
-        return serve_cached_file(&mut stream, &cached_path, req.range_header.as_deref(), is_head)
-            .await;
+        return serve_cached_file(
+            &mut stream,
+            &cached_path,
+            req.range_header.as_deref(),
+            is_head,
+        )
+        .await;
     }
 
     serve_memory_bytes(&mut stream, &bytes, req.range_header.as_deref(), is_head).await

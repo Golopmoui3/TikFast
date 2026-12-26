@@ -433,7 +433,11 @@ impl TikFastEngine {
         Ok(items.into_iter().map(Into::into).collect())
     }
 
-    pub fn record_watch_history(&self, item_id: String, watched_ms: u64) -> Result<(), ProviderError> {
+    pub fn record_watch_history(
+        &self,
+        item_id: String,
+        watched_ms: u64,
+    ) -> Result<(), ProviderError> {
         self.storage
             .record_watch_history(&item_id, watched_ms)
             .map_err(ProviderError::from)
@@ -937,13 +941,17 @@ mod tests {
 
         let page = engine.fetch_fyp(None).unwrap();
         assert!(!page.items.is_empty());
-        assert!(page.items.iter().all(|i| !i.is_ad && !i.is_shop && !i.is_live));
+        assert!(page
+            .items
+            .iter()
+            .all(|i| !i.is_ad && !i.is_shop && !i.is_live));
 
         let first = page.items[0].clone();
         assert!(engine.toggle_bookmark(first.clone()).unwrap());
         assert_eq!(engine.get_bookmarks().unwrap().len(), 1);
 
-        let local_url = engine.resolve_playback_url(first.id.clone(), "https://example.com/v.mp4".to_string());
+        let local_url =
+            engine.resolve_playback_url(first.id.clone(), "https://example.com/v.mp4".to_string());
         assert!(local_url.starts_with("http://127.0.0.1:"));
 
         let _ = std::fs::remove_dir_all(&base);

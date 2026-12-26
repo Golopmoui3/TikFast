@@ -66,18 +66,18 @@ impl FeedFilter {
 
     /// Retains only items matching the active filter rules, preserving order.
     pub fn filter_items(&self, items: Vec<FeedItem>) -> Vec<FeedItem> {
-        items.into_iter().filter(|item| self.matches(item)).collect()
+        items
+            .into_iter()
+            .filter(|item| self.matches(item))
+            .collect()
     }
 
     fn contains_blocked_keyword(&self, item: &FeedItem) -> bool {
         let description_lower = item.description.to_lowercase();
         let unique_id_lower = item.author.unique_id.to_lowercase();
         let nickname_lower = item.author.nickname.to_lowercase();
-        let hashtags_lower: Vec<String> = item
-            .hashtags
-            .iter()
-            .map(|tag| tag.to_lowercase())
-            .collect();
+        let hashtags_lower: Vec<String> =
+            item.hashtags.iter().map(|tag| tag.to_lowercase()).collect();
 
         self.blocked_keywords_lower.iter().any(|kw| {
             description_lower.contains(kw)

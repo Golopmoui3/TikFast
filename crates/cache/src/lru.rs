@@ -194,7 +194,10 @@ impl DiskLruCache {
         if let Err(err) = write_result {
             let _ = fs::remove_file(&tmp_path);
             return Err(ProviderError::Storage {
-                message: format!("failed to write cache entry {}: {err}", final_path.display()),
+                message: format!(
+                    "failed to write cache entry {}: {err}",
+                    final_path.display()
+                ),
             });
         }
 
@@ -235,7 +238,10 @@ impl DiskLruCache {
 
         if self.cache_dir.exists() {
             let entries = fs::read_dir(&self.cache_dir).map_err(|err| ProviderError::Storage {
-                message: format!("failed to list cache dir {}: {err}", self.cache_dir.display()),
+                message: format!(
+                    "failed to list cache dir {}: {err}",
+                    self.cache_dir.display()
+                ),
             })?;
             for entry_res in entries {
                 let Ok(entry) = entry_res else {
