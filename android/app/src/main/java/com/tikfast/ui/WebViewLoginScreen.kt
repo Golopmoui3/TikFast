@@ -107,9 +107,10 @@ fun WebViewLoginScreen(
                 userAgentString = if (cleanedUa.contains("Chrome/")) cleanedUa else FALLBACK_CHROME_UA
             }
 
+            val webViewInstance = this
             CookieManager.getInstance().apply {
                 setAcceptCookie(true)
-                setAcceptThirdPartyCookies(this@apply, true)
+                setAcceptThirdPartyCookies(webViewInstance, true)
             }
 
             webChromeClient = object : WebChromeClient() {
