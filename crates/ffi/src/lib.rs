@@ -908,9 +908,7 @@ impl From<core::ProviderError> for ProviderError {
     fn from(v: core::ProviderError) -> Self {
         match v {
             core::ProviderError::Network { message } => Self::Network { detail: message },
-            core::ProviderError::InvalidProxy { message } => {
-                Self::InvalidProxy { detail: message }
-            }
+            core::ProviderError::InvalidProxy { message } => Self::InvalidProxy { detail: message },
             core::ProviderError::Parse { message } => Self::Parse { detail: message },
             core::ProviderError::RateLimited { retry_after_sec } => {
                 Self::RateLimited { retry_after_sec }
