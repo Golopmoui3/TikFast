@@ -1,0 +1,19 @@
+[package]
+name = "tikfast-cache"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+name = "tikfast_cache"
+
+[dependencies]
+futures-util.workspace = true
+log.workspace = true
+parking_lot.workspace = true
+reqwest.workspace = true
+sha2.workspace = true
+tikfast-core = { path = "../core" }
+tokio.workspace = true
+url.workspace = true

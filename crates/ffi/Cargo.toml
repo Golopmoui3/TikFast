@@ -1,0 +1,29 @@
+[package]
+name = "tikfast-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+name = "ttfast"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[dependencies]
+log.workspace = true
+parking_lot.workspace = true
+reqwest.workspace = true
+thiserror.workspace = true
+tikfast-cache = { path = "../cache" }
+tikfast-core = { path = "../core" }
+tikfast-downloader = { path = "../downloader" }
+tikfast-provider = { path = "../provider" }
+tokio.workspace = true
+uniffi.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = "0.14"

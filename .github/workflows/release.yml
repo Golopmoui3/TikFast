@@ -1,0 +1,158 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Тег релиза (например: v0.1.0)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  ANDROID_COMPILE_SDK: "35"
+  ANDROID_BUILD_TOOLS: "35.0.0"
+  ANDROID_NDK_VERSION: "27.2.12479018"
+
+jobs:
+  release-android:
+    name: Build, align (16KB), sign & publish APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: version
+        run: |
+          if [[ -n "${{ inputs.tag_name }}" ]]; then
+            TAG="${{ inputs.tag_name }}"
+          elif [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="v0.1.0-manual-${GITHUB_RUN_NUMBER}"
+          fi
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK & NDK
+        run: |
+          sdkmanager --install \
+            "platforms;android-${ANDROID_COMPILE_SDK}" \
+            "build-tools;${ANDROID_BUILD_TOOLS}" \
+            "ndk;${ANDROID_NDK_VERSION}"
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/${ANDROID_NDK_VERSION}" >> "${GITHUB_ENV}"
+          echo "ANDROID_BUILD_TOOLS_DIR=${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}" >> "${GITHUB_ENV}"
+
+      - name: Install Rust Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android-release
+
+      - name: Install cargo-ndk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - name: Build libttfast.so (release, opt-level=z, lto=true, strip=true)
+        run: |
+          mkdir -p android/app/src/main/jniLibs
+          cargo ndk \
+            -t arm64-v8a \
+            -t armeabi-v7a \
+            -o android/app/src/main/jniLibs \
+            build --release -p tikfast-ffi
+
+      - name: Generate UniFFI Kotlin bindings
+        run: |
+          cargo build --release -p tikfast-ffi
+          mkdir -p android/app/src/main/java
+          cargo run --release -p tikfast-ffi --bin uniffi-bindgen -- generate \
+            --library target/release/libttfast.so \
+            --config crates/ffi/uniffi.toml \
+            --language kotlin \
+            --out-dir android/app/src/main/java
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Build Release APK (R8 + shrinkResources)
+        working-directory: android
+        run: |
+          if [ -x ./gradlew ]; then ./gradlew assembleRelease; else gradle assembleRelease; fi
+
+      - name: Align APK with 16 KB page alignment (Android 15)
+        run: |
+          mkdir -p dist
+          if [[ -f android/app/build/outputs/apk/release/app-release-unsigned.apk ]]; then
+            RAW_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          else
+            RAW_APK="android/app/build/outputs/apk/release/app-release.apk"
+          fi
+          ALIGNED_APK="dist/tikfast-${{ steps.version.outputs.tag }}-aligned.apk"
+          "${ANDROID_BUILD_TOOLS_DIR}/zipalign" -p -P 16 -f 4 "${RAW_APK}" "${ALIGNED_APK}"
+          "${ANDROID_BUILD_TOOLS_DIR}/zipalign" -c -P 16 -v 4 "${ALIGNED_APK}"
+          echo "ALIGNED_APK=${ALIGNED_APK}" >> "${GITHUB_ENV}"
+
+      - name: Sign & verify Release APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS_RAW: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+        run: |
+          if [[ -z "${KEYSTORE_B64}" || -z "${KEYSTORE_PASS}" ]]; then
+            echo "ERROR: ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASSWORD secrets are required." >&2
+            exit 1
+          fi
+          KEY_ALIAS="${KEY_ALIAS_RAW:-tikfast}"
+          KEYSTORE_PATH="${RUNNER_TEMP}/tikfast-release.keystore"
+          printf '%s' "${KEYSTORE_B64}" | tr -d '[:space:]' | base64 --decode > "${KEYSTORE_PATH}"
+          SIGNED_APK="dist/tikfast-${{ steps.version.outputs.tag }}-universal.apk"
+          "${ANDROID_BUILD_TOOLS_DIR}/apksigner" sign \
+            --ks "${KEYSTORE_PATH}" \
+            --ks-key-alias "${KEY_ALIAS}" \
+            --ks-pass env:KEYSTORE_PASS \
+            --key-pass env:KEYSTORE_PASS \
+            --out "${SIGNED_APK}" \
+            "${ALIGNED_APK}"
+          "${ANDROID_BUILD_TOOLS_DIR}/apksigner" verify --verbose --print-certs "${SIGNED_APK}"
+          rm -f "${ALIGNED_APK}"
+          echo "SIGNED_APK=${SIGNED_APK}" >> "${GITHUB_ENV}"
+
+      - name: Clean up keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/tikfast-release.keystore"
+
+      - name: Enforce Release APK size budget (<20 MB)
+        run: python3 scripts/check-apk-budget.py "${SIGNED_APK}" --max-mb 20
+
+      - name: Generate SHASUMS256.txt
+        working-directory: dist
+        run: |
+          sha256sum "tikfast-${{ steps.version.outputs.tag }}-universal.apk" > SHASUMS256.txt
+          cat SHASUMS256.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            dist/tikfast-${{ steps.version.outputs.tag }}-universal.apk
+            dist/SHASUMS256.txt

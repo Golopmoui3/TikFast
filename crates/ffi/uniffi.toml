@@ -1,0 +1,4 @@
+[bindings.kotlin]
+package_name = "com.tikfast.ffi"
+cdylib_name = "ttfast"
+android = true
