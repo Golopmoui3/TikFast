@@ -58,17 +58,17 @@ try {
 
     if (-not $SkipBindings) {
         Write-Host "==> [2/4] Генерация UniFFI Kotlin-биндингов..." -ForegroundColor Cyan
-        & cargo build --release -p tikfast-ffi
+        & cargo build -p tikfast-ffi
         if ($LASTEXITCODE -ne 0) { throw "cargo build host failed ($LASTEXITCODE)" }
 
         $HostLib = @(
-            (Join-Path $ProjectRoot "target\release\ttfast.dll"),
-            (Join-Path $ProjectRoot "target\release\libttfast.so")
+            (Join-Path $ProjectRoot "target\debug\ttfast.dll"),
+            (Join-Path $ProjectRoot "target\debug\libttfast.so")
         ) | Where-Object { Test-Path $_ } | Select-Object -First 1
         if (-not $HostLib) { throw "Host library ttfast.dll / libttfast.so not found." }
 
         New-Item -ItemType Directory -Force -Path $KotlinOutDir | Out-Null
-        & cargo run --release -p tikfast-ffi --bin uniffi-bindgen -- generate --library $HostLib --config crates/ffi/uniffi.toml --language kotlin --out-dir $KotlinOutDir
+        & cargo run -p tikfast-ffi --bin uniffi-bindgen -- generate --library $HostLib --config crates/ffi/uniffi.toml --language kotlin --out-dir $KotlinOutDir
         if ($LASTEXITCODE -ne 0) { throw "uniffi-bindgen failed ($LASTEXITCODE)" }
     }
 

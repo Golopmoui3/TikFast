@@ -55,11 +55,11 @@ cargo ndk -t arm64-v8a -t armeabi-v7a -o "${JNILIBS_DIR}" build --release -p tik
 
 if [[ "${SKIP_BINDINGS}" -eq 0 ]]; then
   echo "==> [2/4] Генерация UniFFI Kotlin-биндингов..."
-  cargo build --release -p tikfast-ffi
-  HOST_LIB="${PROJECT_ROOT}/target/release/libttfast.so"
-  [[ -f "${HOST_LIB}" ]] || HOST_LIB="${PROJECT_ROOT}/target/release/libttfast.dylib"
+  cargo build -p tikfast-ffi
+  HOST_LIB="${PROJECT_ROOT}/target/debug/libttfast.so"
+  [[ -f "${HOST_LIB}" ]] || HOST_LIB="${PROJECT_ROOT}/target/debug/libttfast.dylib"
   mkdir -p "${KOTLIN_OUT_DIR}"
-  cargo run --release -p tikfast-ffi --bin uniffi-bindgen -- generate \
+  cargo run -p tikfast-ffi --bin uniffi-bindgen -- generate \
     --library "${HOST_LIB}" \
     --config crates/ffi/uniffi.toml \
     --language kotlin \

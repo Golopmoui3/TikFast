@@ -82,13 +82,15 @@ jobs:
 
       - name: Generate UniFFI Kotlin bindings
         run: |
-          cargo build --release -p tikfast-ffi
+          cargo build -p tikfast-ffi
           mkdir -p android/app/src/main/java
-          cargo run --release -p tikfast-ffi --bin uniffi-bindgen -- generate \
-            --library target/release/libttfast.so \
+          cargo run -p tikfast-ffi --bin uniffi-bindgen -- generate \
+            --library target/debug/libttfast.so \
             --config crates/ffi/uniffi.toml \
             --language kotlin \
             --out-dir android/app/src/main/java
+          find android/app/src/main/java -name '*.kt' | sort
+          test -f android/app/src/main/java/com/tikfast/ffi/ttfast.kt
 
       - uses: gradle/actions/setup-gradle@v4
         with:
